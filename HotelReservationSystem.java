@@ -116,6 +116,24 @@ class Room implements Serializable {
         return status;
     }
 
+    // Setters for updating room details
+
+    public void setRoomNumber(String roomNumber) {
+        this.roomNumber = roomNumber;
+    }
+
+    public void setRoomType(String roomType) {
+        this.roomType = roomType;
+    }
+
+    public void setCapacity(int capacity) {
+        this.capacity = capacity;
+    }
+
+    public void setPricePerNight(double pricePerNight) {
+        this.pricePerNight = pricePerNight;
+    }
+
     public void displayRoom() {
         System.out.println("-----------------------------------");
         System.out.println("Room ID: " + roomId);
@@ -516,7 +534,8 @@ public class HotelReservationSystem {
             System.out.println("1. Register Room");
             System.out.println("2. View All Rooms");
             System.out.println("3. Search Room");
-            System.out.println("4. Return to Main Menu");
+            System.out.println("4. Update Room");
+            System.out.println("5. Return to Main Menu");
 
             choice = readInteger("Enter your choice: ");
 
@@ -531,13 +550,16 @@ public class HotelReservationSystem {
                     searchRoom();
                     break;
                 case 4:
+                    updateRoom();
+                    break;
+                case 5:
                     System.out.println("Returning to main menu...");
                     break;
                 default:
                     System.out.println("Invalid choice. Please try again.");
             }
 
-        } while (choice != 4);
+        } while (choice != 5);
     }
 
     private static void registerRoom() {
@@ -555,7 +577,7 @@ public class HotelReservationSystem {
                 continue;
             }
 
-            if (roomNumberExists(roomNumber)) {
+            if (roomNumberExists(roomNumber, null)) {
                 System.out.println("This room number is already registered.");
                 continue;
             }
@@ -633,15 +655,114 @@ public class HotelReservationSystem {
         }
     }
 
-    private static boolean roomNumberExists(String roomNumber) {
+    // Checks whether another room already uses the supplied room number.
+    // During an update, the current room is excluded from the check.
+
+    private static boolean roomNumberExists(String roomNumber, Room currentRoom) {
 
         for (Room room : rooms) {
-            if (room.getRoomNumber().equalsIgnoreCase(roomNumber)) {
+            if (room != currentRoom
+                    && room.getRoomNumber().equalsIgnoreCase(roomNumber)) {
                 return true;
             }
         }
 
         return false;
+    }
+
+    private static Room findRoomById(String roomId) {
+
+        for (Room room : rooms) {
+            if (room.getRoomId().equalsIgnoreCase(roomId)) {
+                return room;
+            }
+        }
+
+        return null;
+    }
+
+    // ==================== ROOM UPDATE ====================
+
+    private static void updateRoom() {
+
+        System.out.println("\n========== UPDATE ROOM ==========");
+
+        if (rooms.isEmpty()) {
+            System.out.println("No rooms have been registered yet.");
+            return;
+        }
+
+        System.out.print("Enter Room ID to update: ");
+        String roomId = scanner.nextLine().trim();
+
+        Room room = findRoomById(roomId);
+
+        if (room == null) {
+            System.out.println("Room not found. Please check the Room ID.");
+            return;
+        }
+
+        System.out.println("\nCurrent room details:");
+        room.displayRoom();
+
+        System.out.println("\nEnter the new room details.");
+
+        String roomNumber;
+
+        while (true) {
+            System.out.print("Enter new room number: ");
+            roomNumber = scanner.nextLine().trim();
+
+            if (roomNumber.isEmpty()) {
+                System.out.println("Room number cannot be empty.");
+                continue;
+            }
+
+            if (roomNumberExists(roomNumber, room)) {
+                System.out.println("This room number is already assigned to another room.");
+                continue;
+            }
+
+            break;
+        }
+
+        String roomType = readRoomType();
+
+        int capacity;
+
+        while (true) {
+            capacity = readInteger("Enter new room capacity: ");
+
+            if (capacity > 0) {
+                break;
+            }
+
+            System.out.println("Capacity must be greater than zero.");
+        }
+
+        double price;
+
+        while (true) {
+            price = readDouble("Enter new price per night (KSh): ");
+
+            if (price > 0) {
+                break;
+            }
+
+            System.out.println("Room price must be greater than zero.");
+        }
+
+        // Update the existing room without changing its ID or status.
+
+        room.setRoomNumber(roomNumber);
+        room.setRoomType(roomType);
+        room.setCapacity(capacity);
+        room.setPricePerNight(price);
+
+        saveRooms();
+
+        System.out.println("\nRoom details updated successfully!");
+        room.displayRoom();
     }
 
     private static void viewAllRooms() {
