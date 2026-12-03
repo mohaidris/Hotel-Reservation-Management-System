@@ -41,6 +41,22 @@ class Guest implements Serializable {
         return identificationNumber;
     }
 
+    public void setFullName(String fullName) {
+        this.fullName = fullName;
+    }
+
+    public void setPhoneNumber(String phoneNumber) {
+        this.phoneNumber = phoneNumber;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
+    }
+
+    public void setIdentificationNumber(String identificationNumber) {
+        this.identificationNumber = identificationNumber;
+    }
+
     public void displayGuest() {
         System.out.println("-----------------------------------");
         System.out.println("Guest ID: " + guestId);
@@ -127,7 +143,8 @@ public class HotelReservationSystem {
             System.out.println("1. Register Guest");
             System.out.println("2. View All Guests");
             System.out.println("3. Search Guest");
-            System.out.println("4. Return to Main Menu");
+            System.out.println("4. Update Guest");
+            System.out.println("5. Return to Main Menu");
 
             choice = readInteger("Enter your choice: ");
 
@@ -145,6 +162,10 @@ public class HotelReservationSystem {
                     break;
 
                 case 4:
+                    updateGuest();
+                    break;
+
+                case 5:
                     System.out.println("Returning to main menu...");
                     break;
 
@@ -152,70 +173,17 @@ public class HotelReservationSystem {
                     System.out.println("Invalid choice. Please try again.");
             }
 
-        } while (choice != 4);
+        } while (choice != 5);
     }
 
     private static void registerGuest() {
 
         System.out.println("\n========== GUEST REGISTRATION ==========");
 
-        String fullName;
-
-        while (true) {
-            System.out.print("Enter full name: ");
-            fullName = scanner.nextLine().trim();
-
-            if (!fullName.isEmpty() && fullName.matches("[\\p{L} .'-]+")) {
-                break;
-            }
-
-            System.out.println("Invalid name. Please enter a valid full name.");
-        }
-
-        String phoneNumber;
-
-        while (true) {
-            System.out.print("Enter phone number: ");
-            phoneNumber = scanner.nextLine().trim();
-
-            if (phoneNumber.matches("\\+?[0-9]{7,15}")) {
-                break;
-            }
-
-            System.out.println("Invalid phone number. Enter 7-15 digits, optionally starting with +.");
-        }
-
-        String email;
-
-        while (true) {
-            System.out.print("Enter email address: ");
-            email = scanner.nextLine().trim();
-
-            if (email.matches("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")) {
-                break;
-            }
-
-            System.out.println("Invalid email address. Please try again.");
-        }
-
-        String identificationNumber;
-
-        while (true) {
-            System.out.print("Enter National ID/Passport number: ");
-            identificationNumber = scanner.nextLine().trim();
-
-            if (identificationNumber.isEmpty()) {
-                System.out.println("Identification number cannot be empty.");
-                continue;
-            }
-
-            if (identificationExists(identificationNumber)) {
-                System.out.println("A guest with this identification number already exists.");
-                continue;
-            }
-
-            break;
-        }
+        String fullName = readValidName();
+        String phoneNumber = readValidPhone();
+        String email = readValidEmail();
+        String identificationNumber = readUniqueIdentification();
 
         String guestId = "G" + nextGuestNumber++;
 
@@ -233,6 +201,150 @@ public class HotelReservationSystem {
 
         System.out.println("\nGuest registered successfully!");
         System.out.println("Assigned Guest ID: " + guestId);
+    }
+
+    private static void updateGuest() {
+
+        System.out.println("\n========== UPDATE GUEST ==========");
+
+        if (guests.isEmpty()) {
+            System.out.println("No guests are registered yet.");
+            return;
+        }
+
+        System.out.print("Enter Guest ID to update: ");
+        String guestId = scanner.nextLine().trim();
+
+        Guest guest = findGuestById(guestId);
+
+        if (guest == null) {
+            System.out.println("Guest not found. Please check the Guest ID.");
+            return;
+        }
+
+        System.out.println("\nCurrent guest details:");
+        guest.displayGuest();
+
+        System.out.println("\nEnter the new guest details.");
+
+        String fullName = readValidName();
+        String phoneNumber = readValidPhone();
+        String email = readValidEmail();
+        String identificationNumber = readUniqueIdentificationForUpdate(guest);
+
+        guest.setFullName(fullName);
+        guest.setPhoneNumber(phoneNumber);
+        guest.setEmail(email);
+        guest.setIdentificationNumber(identificationNumber);
+
+        saveGuests();
+
+        System.out.println("\nGuest details updated successfully!");
+        System.out.println("Updated guest information:");
+        guest.displayGuest();
+    }
+
+    private static Guest findGuestById(String guestId) {
+
+        for (Guest guest : guests) {
+            if (guest.getGuestId().equalsIgnoreCase(guestId)) {
+                return guest;
+            }
+        }
+
+        return null;
+    }
+
+    private static String readValidName() {
+
+        while (true) {
+            System.out.print("Enter full name: ");
+            String name = scanner.nextLine().trim();
+
+            if (!name.isEmpty() && name.matches("[\\p{L} .'-]+")) {
+                return name;
+            }
+
+            System.out.println("Invalid name. Please enter a valid full name.");
+        }
+    }
+
+    private static String readValidPhone() {
+
+        while (true) {
+            System.out.print("Enter phone number: ");
+            String phone = scanner.nextLine().trim();
+
+            if (phone.matches("\\+?[0-9]{7,15}")) {
+                return phone;
+            }
+
+            System.out.println("Invalid phone number. Enter 7-15 digits, optionally starting with +.");
+        }
+    }
+
+    private static String readValidEmail() {
+
+        while (true) {
+            System.out.print("Enter email address: ");
+            String email = scanner.nextLine().trim();
+
+            if (email.matches("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")) {
+                return email;
+            }
+
+            System.out.println("Invalid email address. Please try again.");
+        }
+    }
+
+    private static String readUniqueIdentification() {
+
+        while (true) {
+            System.out.print("Enter National ID/Passport number: ");
+            String identification = scanner.nextLine().trim();
+
+            if (identification.isEmpty()) {
+                System.out.println("Identification number cannot be empty.");
+                continue;
+            }
+
+            if (identificationExists(identification)) {
+                System.out.println("A guest with this identification number already exists.");
+                continue;
+            }
+
+            return identification;
+        }
+    }
+
+    private static String readUniqueIdentificationForUpdate(Guest currentGuest) {
+
+        while (true) {
+            System.out.print("Enter National ID/Passport number: ");
+            String identification = scanner.nextLine().trim();
+
+            if (identification.isEmpty()) {
+                System.out.println("Identification number cannot be empty.");
+                continue;
+            }
+
+            boolean duplicate = false;
+
+            for (Guest guest : guests) {
+                if (guest != currentGuest &&
+                        guest.getIdentificationNumber().equalsIgnoreCase(identification)) {
+                    duplicate = true;
+                    break;
+                }
+            }
+
+            if (duplicate) {
+                System.out.println("Another guest already uses this identification number.");
+                continue;
+            }
+
+            return identification;
+        }
     }
 
     private static boolean identificationExists(String identificationNumber) {
@@ -265,13 +377,9 @@ public class HotelReservationSystem {
     private static void searchGuest() {
 
         System.out.println("\n========== SEARCH GUEST ==========");
-        System.out.println("You can search using:");
-        System.out.println("- Guest ID");
-        System.out.println("- Full Name");
-        System.out.println("- Phone Number");
-        System.out.println("- National ID/Passport Number");
+        System.out.println("Search using Guest ID, name, phone number, or National ID/Passport.");
 
-        System.out.print("\nEnter your search term: ");
+        System.out.print("Enter your search term: ");
         String searchTerm = scanner.nextLine().trim();
 
         if (searchTerm.isEmpty()) {
