@@ -1,8 +1,11 @@
 
+import java.io.*;
 import java.util.ArrayList;
 import java.util.Scanner;
 
-class Guest {
+class Guest implements Serializable {
+
+    private static final long serialVersionUID = 1L;
 
     private String guestId;
     private String fullName;
@@ -41,6 +44,7 @@ class Guest {
     }
 
     public void displayGuest() {
+
         System.out.println("------------------------------------");
         System.out.println("Guest ID: " + guestId);
         System.out.println("Full Name: " + fullName);
@@ -54,11 +58,16 @@ public class HotelReservationSystem {
 
     private static final Scanner scanner = new Scanner(System.in);
 
-    private static final ArrayList<Guest> guests = new ArrayList<>();
+    private static final String DATA_DIRECTORY = "data";
+    private static final String GUEST_FILE = DATA_DIRECTORY + "/guests.dat";
+
+    private static ArrayList<Guest> guests = new ArrayList<>();
 
     private static int guestCounter = 1001;
 
     public static void main(String[] args) {
+
+        loadGuests();
 
         int choice;
 
@@ -99,6 +108,7 @@ public class HotelReservationSystem {
                     break;
 
                 case 6:
+                    saveGuests();
                     System.out.println("Thank you for using the system.");
                     break;
 
@@ -160,7 +170,7 @@ public class HotelReservationSystem {
                 break;
             }
 
-            System.out.println("Enter a valid full name (first and last name).");
+            System.out.println("Enter a valid full name.");
         }
 
         String phoneNumber;
@@ -173,7 +183,7 @@ public class HotelReservationSystem {
                 break;
             }
 
-            System.out.println("Invalid phone number. Use 10-15 digits, optionally starting with +.");
+            System.out.println("Invalid phone number.");
         }
 
         String email;
@@ -203,6 +213,7 @@ public class HotelReservationSystem {
         }
 
         for (Guest guest : guests) {
+
             if (guest.getIdentificationNumber()
                     .equalsIgnoreCase(identificationNumber)) {
 
@@ -222,6 +233,8 @@ public class HotelReservationSystem {
         );
 
         guests.add(newGuest);
+
+        saveGuests();
 
         System.out.println("\nGuest registered successfully!");
         System.out.println("Generated Guest ID: " + guestId);
@@ -244,16 +257,97 @@ public class HotelReservationSystem {
         System.out.println("Total Registered Guests: " + guests.size());
     }
 
+    private static void saveGuests() {
+
+        try {
+
+            File directory = new File(DATA_DIRECTORY);
+
+            if (!directory.exists()) {
+                directory.mkdirs();
+            }
+
+            try (ObjectOutputStream output =
+                         new ObjectOutputStream(new FileOutputStream(GUEST_FILE))) {
+
+                output.writeObject(guests);
+            }
+
+            System.out.println("Guest records saved successfully.");
+
+        } catch (IOException e) {
+
+            System.out.println("Error saving guest records: " + e.getMessage());
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void loadGuests() {
+
+        File file = new File(GUEST_FILE);
+
+        if (!file.exists()) {
+            System.out.println("No previous guest records found. Starting fresh.");
+            return;
+        }
+
+        try (ObjectInputStream input =
+                     new ObjectInputStream(new FileInputStream(file))) {
+
+            Object savedData = input.readObject();
+
+            if (!(savedData instanceof ArrayList<?>)) {
+                throw new IOException("Invalid guest data format.");
+            }
+
+            ArrayList<?> loadedData = (ArrayList<?>) savedData;
+
+            for (Object item : loadedData) {
+                if (!(item instanceof Guest)) {
+                    throw new IOException("Invalid guest record found.");
+                }
+            }
+
+            guests = (ArrayList<Guest>) loadedData;
+
+            guestCounter = 1001;
+
+            for (Guest guest : guests) {
+
+                try {
+                    int idNumber = Integer.parseInt(
+                            guest.getGuestId().substring(1)
+                    );
+
+                    guestCounter = Math.max(guestCounter, idNumber + 1);
+
+                } catch (NumberFormatException | StringIndexOutOfBoundsException e) {
+                    System.out.println("Warning: An invalid guest ID was found.");
+                }
+            }
+
+            System.out.println("Guest records loaded successfully.");
+            System.out.println("Total guests loaded: " + guests.size());
+
+        } catch (IOException | ClassNotFoundException e) {
+
+            System.out.println("Error loading guest records: " + e.getMessage());
+        }
+    }
+
     private static int readInteger(String prompt) {
 
         while (true) {
+
             System.out.print(prompt);
 
             String input = scanner.nextLine().trim();
 
             try {
                 return Integer.parseInt(input);
+
             } catch (NumberFormatException e) {
+
                 System.out.println("Invalid input. Please enter a number.");
             }
         }
