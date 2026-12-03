@@ -144,7 +144,8 @@ public class HotelReservationSystem {
             System.out.println("2. View All Guests");
             System.out.println("3. Search Guest");
             System.out.println("4. Update Guest");
-            System.out.println("5. Return to Main Menu");
+            System.out.println("5. Delete Guest");
+            System.out.println("6. Return to Main Menu");
 
             choice = readInteger("Enter your choice: ");
 
@@ -166,6 +167,10 @@ public class HotelReservationSystem {
                     break;
 
                 case 5:
+                    deleteGuest();
+                    break;
+
+                case 6:
                     System.out.println("Returning to main menu...");
                     break;
 
@@ -173,7 +178,7 @@ public class HotelReservationSystem {
                     System.out.println("Invalid choice. Please try again.");
             }
 
-        } while (choice != 5);
+        } while (choice != 6);
     }
 
     private static void registerGuest() {
@@ -242,6 +247,49 @@ public class HotelReservationSystem {
         System.out.println("\nGuest details updated successfully!");
         System.out.println("Updated guest information:");
         guest.displayGuest();
+    }
+
+    private static void deleteGuest() {
+
+        System.out.println("\n========== DELETE GUEST ==========");
+
+        if (guests.isEmpty()) {
+            System.out.println("No guests are registered yet.");
+            return;
+        }
+
+        System.out.print("Enter Guest ID to delete: ");
+        String guestId = scanner.nextLine().trim();
+
+        Guest guest = findGuestById(guestId);
+
+        if (guest == null) {
+            System.out.println("Guest not found. Please check the Guest ID.");
+            return;
+        }
+
+        System.out.println("\nGuest details selected for deletion:");
+        guest.displayGuest();
+
+        System.out.print("Are you sure you want to delete this guest? (Y/N): ");
+        String confirmation = scanner.nextLine().trim();
+
+        if (confirmation.equalsIgnoreCase("Y")) {
+
+            guests.remove(guest);
+
+            saveGuests();
+
+            System.out.println("\nGuest deleted successfully!");
+
+        } else if (confirmation.equalsIgnoreCase("N")) {
+
+            System.out.println("\nGuest deletion cancelled.");
+
+        } else {
+
+            System.out.println("\nInvalid confirmation. Guest was not deleted.");
+        }
     }
 
     private static Guest findGuestById(String guestId) {
