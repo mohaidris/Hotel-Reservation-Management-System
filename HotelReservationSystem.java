@@ -3,6 +3,8 @@ import java.io.*;
 import java.util.ArrayList;
 import java.util.Scanner;
 
+// ==================== GUEST CLASS ====================
+
 class Guest implements Serializable {
     private static final long serialVersionUID = 1L;
 
@@ -68,19 +70,84 @@ class Guest implements Serializable {
     }
 }
 
+// ==================== ROOM CLASS ====================
+
+class Room implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    private String roomId;
+    private String roomNumber;
+    private String roomType;
+    private int capacity;
+    private double pricePerNight;
+    private String status;
+
+    public Room(String roomId, String roomNumber, String roomType,
+                int capacity, double pricePerNight, String status) {
+        this.roomId = roomId;
+        this.roomNumber = roomNumber;
+        this.roomType = roomType;
+        this.capacity = capacity;
+        this.pricePerNight = pricePerNight;
+        this.status = status;
+    }
+
+    public String getRoomId() {
+        return roomId;
+    }
+
+    public String getRoomNumber() {
+        return roomNumber;
+    }
+
+    public String getRoomType() {
+        return roomType;
+    }
+
+    public int getCapacity() {
+        return capacity;
+    }
+
+    public double getPricePerNight() {
+        return pricePerNight;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void displayRoom() {
+        System.out.println("-----------------------------------");
+        System.out.println("Room ID: " + roomId);
+        System.out.println("Room Number: " + roomNumber);
+        System.out.println("Room Type: " + roomType);
+        System.out.println("Capacity: " + capacity + " guest(s)");
+        System.out.printf("Price Per Night: KSh %.2f%n", pricePerNight);
+        System.out.println("Status: " + status);
+        System.out.println("-----------------------------------");
+    }
+}
+
+// ==================== MAIN SYSTEM ====================
+
 public class HotelReservationSystem {
 
     private static final Scanner scanner = new Scanner(System.in);
+
     private static final ArrayList<Guest> guests = new ArrayList<>();
+    private static final ArrayList<Room> rooms = new ArrayList<>();
 
     private static final String DATA_DIRECTORY = "data";
     private static final String GUEST_FILE = DATA_DIRECTORY + "/guests.dat";
+    private static final String ROOM_FILE = DATA_DIRECTORY + "/rooms.dat";
 
     private static int nextGuestNumber = 1001;
+    private static int nextRoomNumber = 1001;
 
     public static void main(String[] args) {
 
         loadGuests();
+        loadRooms();
 
         System.out.println("======================================");
         System.out.println(" HOTEL RESERVATION MANAGEMENT SYSTEM");
@@ -105,7 +172,7 @@ public class HotelReservationSystem {
                     break;
 
                 case 2:
-                    System.out.println("Room Management will be implemented in a future commit.");
+                    roomManagement();
                     break;
 
                 case 3:
@@ -122,6 +189,7 @@ public class HotelReservationSystem {
 
                 case 6:
                     saveGuests();
+                    saveRooms();
                     System.out.println("Thank you for using the Hotel Reservation Management System.");
                     break;
 
@@ -133,6 +201,8 @@ public class HotelReservationSystem {
 
         scanner.close();
     }
+
+    // ==================== GUEST MANAGEMENT ====================
 
     private static void guestManagement() {
 
@@ -153,27 +223,21 @@ public class HotelReservationSystem {
                 case 1:
                     registerGuest();
                     break;
-
                 case 2:
                     viewAllGuests();
                     break;
-
                 case 3:
                     searchGuest();
                     break;
-
                 case 4:
                     updateGuest();
                     break;
-
                 case 5:
                     deleteGuest();
                     break;
-
                 case 6:
                     System.out.println("Returning to main menu...");
                     break;
-
                 default:
                     System.out.println("Invalid choice. Please try again.");
             }
@@ -201,7 +265,6 @@ public class HotelReservationSystem {
         );
 
         guests.add(guest);
-
         saveGuests();
 
         System.out.println("\nGuest registered successfully!");
@@ -245,7 +308,6 @@ public class HotelReservationSystem {
         saveGuests();
 
         System.out.println("\nGuest details updated successfully!");
-        System.out.println("Updated guest information:");
         guest.displayGuest();
     }
 
@@ -268,27 +330,19 @@ public class HotelReservationSystem {
             return;
         }
 
-        System.out.println("\nGuest details selected for deletion:");
         guest.displayGuest();
 
         System.out.print("Are you sure you want to delete this guest? (Y/N): ");
         String confirmation = scanner.nextLine().trim();
 
         if (confirmation.equalsIgnoreCase("Y")) {
-
             guests.remove(guest);
-
             saveGuests();
-
-            System.out.println("\nGuest deleted successfully!");
-
+            System.out.println("Guest deleted successfully!");
         } else if (confirmation.equalsIgnoreCase("N")) {
-
-            System.out.println("\nGuest deletion cancelled.");
-
+            System.out.println("Guest deletion cancelled.");
         } else {
-
-            System.out.println("\nInvalid confirmation. Guest was not deleted.");
+            System.out.println("Invalid confirmation. Guest was not deleted.");
         }
     }
 
@@ -301,6 +355,61 @@ public class HotelReservationSystem {
         }
 
         return null;
+    }
+
+    private static void viewAllGuests() {
+
+        System.out.println("\n========== REGISTERED GUESTS ==========");
+
+        if (guests.isEmpty()) {
+            System.out.println("No guests have been registered yet.");
+            return;
+        }
+
+        for (Guest guest : guests) {
+            guest.displayGuest();
+        }
+
+        System.out.println("Total registered guests: " + guests.size());
+    }
+
+    private static void searchGuest() {
+
+        System.out.println("\n========== SEARCH GUEST ==========");
+        System.out.println("Search using Guest ID, name, phone number, or National ID/Passport.");
+
+        System.out.print("Enter your search term: ");
+        String searchTerm = scanner.nextLine().trim();
+
+        if (searchTerm.isEmpty()) {
+            System.out.println("Search term cannot be empty.");
+            return;
+        }
+
+        ArrayList<Guest> matchingGuests = new ArrayList<>();
+
+        for (Guest guest : guests) {
+
+            if (guest.getGuestId().equalsIgnoreCase(searchTerm)
+                    || guest.getFullName().toLowerCase().contains(searchTerm.toLowerCase())
+                    || guest.getPhoneNumber().contains(searchTerm)
+                    || guest.getIdentificationNumber().equalsIgnoreCase(searchTerm)) {
+
+                matchingGuests.add(guest);
+            }
+        }
+
+        if (matchingGuests.isEmpty()) {
+            System.out.println("No matching guest found.");
+        } else {
+            System.out.println("\nSearch results:");
+
+            for (Guest guest : matchingGuests) {
+                guest.displayGuest();
+            }
+
+            System.out.println("Matching guests found: " + matchingGuests.size());
+        }
     }
 
     private static String readValidName() {
@@ -406,60 +515,163 @@ public class HotelReservationSystem {
         return false;
     }
 
-    private static void viewAllGuests() {
+    // ==================== ROOM MANAGEMENT ====================
 
-        System.out.println("\n========== REGISTERED GUESTS ==========");
+    private static void roomManagement() {
 
-        if (guests.isEmpty()) {
-            System.out.println("No guests have been registered yet.");
-            return;
-        }
+        int choice;
 
-        for (Guest guest : guests) {
-            guest.displayGuest();
-        }
+        do {
+            System.out.println("\n========== ROOM MANAGEMENT ==========");
+            System.out.println("1. Register Room");
+            System.out.println("2. View All Rooms");
+            System.out.println("3. Return to Main Menu");
 
-        System.out.println("Total registered guests: " + guests.size());
+            choice = readInteger("Enter your choice: ");
+
+            switch (choice) {
+                case 1:
+                    registerRoom();
+                    break;
+                case 2:
+                    viewAllRooms();
+                    break;
+                case 3:
+                    System.out.println("Returning to main menu...");
+                    break;
+                default:
+                    System.out.println("Invalid choice. Please try again.");
+            }
+
+        } while (choice != 3);
     }
 
-    private static void searchGuest() {
+    private static void registerRoom() {
 
-        System.out.println("\n========== SEARCH GUEST ==========");
-        System.out.println("Search using Guest ID, name, phone number, or National ID/Passport.");
+        System.out.println("\n========== ROOM REGISTRATION ==========");
 
-        System.out.print("Enter your search term: ");
-        String searchTerm = scanner.nextLine().trim();
+        String roomNumber;
 
-        if (searchTerm.isEmpty()) {
-            System.out.println("Search term cannot be empty.");
-            return;
+        while (true) {
+            System.out.print("Enter room number: ");
+            roomNumber = scanner.nextLine().trim();
+
+            if (roomNumber.isEmpty()) {
+                System.out.println("Room number cannot be empty.");
+                continue;
+            }
+
+            if (roomNumberExists(roomNumber)) {
+                System.out.println("This room number is already registered.");
+                continue;
+            }
+
+            break;
         }
 
-        ArrayList<Guest> matchingGuests = new ArrayList<>();
+        String roomType = readRoomType();
 
-        for (Guest guest : guests) {
+        int capacity;
 
-            if (guest.getGuestId().equalsIgnoreCase(searchTerm)
-                    || guest.getFullName().toLowerCase().contains(searchTerm.toLowerCase())
-                    || guest.getPhoneNumber().contains(searchTerm)
-                    || guest.getIdentificationNumber().equalsIgnoreCase(searchTerm)) {
+        while (true) {
+            capacity = readInteger("Enter room capacity: ");
 
-                matchingGuests.add(guest);
+            if (capacity > 0) {
+                break;
+            }
+
+            System.out.println("Capacity must be greater than zero.");
+        }
+
+        double price;
+
+        while (true) {
+            price = readDouble("Enter price per night (KSh): ");
+
+            if (price > 0) {
+                break;
+            }
+
+            System.out.println("Room price must be greater than zero.");
+        }
+
+        String roomId = "R" + nextRoomNumber++;
+
+        Room room = new Room(
+                roomId,
+                roomNumber,
+                roomType,
+                capacity,
+                price,
+                "Available"
+        );
+
+        rooms.add(room);
+        saveRooms();
+
+        System.out.println("\nRoom registered successfully!");
+        System.out.println("Assigned Room ID: " + roomId);
+        room.displayRoom();
+    }
+
+    private static String readRoomType() {
+
+        while (true) {
+
+            System.out.println("\nAvailable Room Types:");
+            System.out.println("1. Single");
+            System.out.println("2. Double");
+            System.out.println("3. Twin");
+            System.out.println("4. Deluxe");
+            System.out.println("5. Suite");
+
+            int choice = readInteger("Select room type: ");
+
+            switch (choice) {
+                case 1:
+                    return "Single";
+                case 2:
+                    return "Double";
+                case 3:
+                    return "Twin";
+                case 4:
+                    return "Deluxe";
+                case 5:
+                    return "Suite";
+                default:
+                    System.out.println("Invalid room type. Please try again.");
+            }
+        }
+    }
+
+    private static boolean roomNumberExists(String roomNumber) {
+
+        for (Room room : rooms) {
+            if (room.getRoomNumber().equalsIgnoreCase(roomNumber)) {
+                return true;
             }
         }
 
-        if (matchingGuests.isEmpty()) {
-            System.out.println("\nNo matching guest found.");
-        } else {
-            System.out.println("\nSearch results:");
-
-            for (Guest guest : matchingGuests) {
-                guest.displayGuest();
-            }
-
-            System.out.println("Matching guests found: " + matchingGuests.size());
-        }
+        return false;
     }
+
+    private static void viewAllRooms() {
+
+        System.out.println("\n========== REGISTERED ROOMS ==========");
+
+        if (rooms.isEmpty()) {
+            System.out.println("No rooms have been registered yet.");
+            return;
+        }
+
+        for (Room room : rooms) {
+            room.displayRoom();
+        }
+
+        System.out.println("Total registered rooms: " + rooms.size());
+    }
+
+    // ==================== DATA STORAGE ====================
 
     private static void saveGuests() {
 
@@ -500,7 +712,6 @@ public class HotelReservationSystem {
             guests.addAll(savedGuests);
 
             for (Guest guest : guests) {
-
                 try {
                     int guestNumber = Integer.parseInt(
                             guest.getGuestId().substring(1)
@@ -522,17 +733,99 @@ public class HotelReservationSystem {
         }
     }
 
+    private static void saveRooms() {
+
+        try {
+            File directory = new File(DATA_DIRECTORY);
+
+            if (!directory.exists()) {
+                directory.mkdirs();
+            }
+
+            try (ObjectOutputStream output = new ObjectOutputStream(
+                    new FileOutputStream(ROOM_FILE))) {
+
+                output.writeObject(rooms);
+            }
+
+        } catch (IOException e) {
+            System.out.println("Error saving room records: " + e.getMessage());
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void loadRooms() {
+
+        File file = new File(ROOM_FILE);
+
+        if (!file.exists()) {
+            return;
+        }
+
+        try (ObjectInputStream input = new ObjectInputStream(
+                new FileInputStream(file))) {
+
+            ArrayList<Room> savedRooms =
+                    (ArrayList<Room>) input.readObject();
+
+            rooms.clear();
+            rooms.addAll(savedRooms);
+
+            for (Room room : rooms) {
+                try {
+                    int roomNumber = Integer.parseInt(
+                            room.getRoomId().substring(1)
+                    );
+
+                    if (roomNumber >= nextRoomNumber) {
+                        nextRoomNumber = roomNumber + 1;
+                    }
+
+                } catch (NumberFormatException | StringIndexOutOfBoundsException e) {
+                    System.out.println("Warning: An invalid room ID was found.");
+                }
+            }
+
+            System.out.println("Room records loaded successfully.");
+
+        } catch (IOException | ClassNotFoundException e) {
+            System.out.println("Error loading room records: " + e.getMessage());
+        }
+    }
+
+    // ==================== INPUT VALIDATION ====================
+
     private static int readInteger(String prompt) {
 
         while (true) {
-
             System.out.print(prompt);
             String input = scanner.nextLine().trim();
 
             try {
                 return Integer.parseInt(input);
             } catch (NumberFormatException e) {
-                System.out.println("Please enter a valid number.");
+                System.out.println("Please enter a valid whole number.");
+            }
+        }
+    }
+
+    private static double readDouble(String prompt) {
+
+        while (true) {
+            System.out.print(prompt);
+            String input = scanner.nextLine().trim();
+
+            try {
+                double value = Double.parseDouble(input);
+
+                if (Double.isFinite(value)) {
+                    return value;
+                }
+
+                System.out.println("Please enter a valid finite amount.");
+
+            } catch (NumberFormatException e) {
+                System.out.println("Please enter a valid amount.");
             }
         }
     }
