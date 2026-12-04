@@ -1,6 +1,7 @@
 
 import java.io.*;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -110,6 +111,32 @@ class Reservation implements Serializable {
     public void setStatus(String status) { this.status = status; }
 }
 
+class Payment implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    private String paymentId;
+    private String reservationId;
+    private LocalDate paymentDate;
+    private double amount;
+    private String paymentMethod;
+
+    public Payment(String paymentId, String reservationId,
+                   LocalDate paymentDate, double amount,
+                   String paymentMethod) {
+        this.paymentId = paymentId;
+        this.reservationId = reservationId;
+        this.paymentDate = paymentDate;
+        this.amount = amount;
+        this.paymentMethod = paymentMethod;
+    }
+
+    public String getPaymentId() { return paymentId; }
+    public String getReservationId() { return reservationId; }
+    public LocalDate getPaymentDate() { return paymentDate; }
+    public double getAmount() { return amount; }
+    public String getPaymentMethod() { return paymentMethod; }
+}
+
 public class HotelReservationSystem {
 
     private static final Scanner scanner = new Scanner(System.in);
@@ -118,14 +145,17 @@ public class HotelReservationSystem {
     private static final String GUEST_FILE = DATA_DIRECTORY + "/guests.dat";
     private static final String ROOM_FILE = DATA_DIRECTORY + "/rooms.dat";
     private static final String RESERVATION_FILE = DATA_DIRECTORY + "/reservations.dat";
+    private static final String PAYMENT_FILE = DATA_DIRECTORY + "/payments.dat";
 
     private static ArrayList<Guest> guests = new ArrayList<>();
     private static ArrayList<Room> rooms = new ArrayList<>();
     private static ArrayList<Reservation> reservations = new ArrayList<>();
+    private static ArrayList<Payment> payments = new ArrayList<>();
 
     private static int nextGuestNumber = 1001;
     private static int nextRoomNumber = 1001;
     private static int nextReservationNumber = 1001;
+    private static int nextPaymentNumber = 1001;
 
     public static void main(String[] args) {
         createDataDirectory();
@@ -133,10 +163,12 @@ public class HotelReservationSystem {
         loadGuests();
         loadRooms();
         loadReservations();
+        loadPayments();
 
         updateNextGuestNumber();
         updateNextRoomNumber();
         updateNextReservationNumber();
+        updateNextPaymentNumber();
 
         System.out.println("======================================");
         System.out.println(" HOTEL RESERVATION MANAGEMENT SYSTEM");
@@ -173,9 +205,7 @@ public class HotelReservationSystem {
                 case 1: guestMenu(); break;
                 case 2: roomMenu(); break;
                 case 3: reservationMenu(); break;
-                case 4:
-                    System.out.println("Payment Management will be implemented in a future commit.");
-                    break;
+                case 4: paymentMenu(); break;
                 case 5:
                     System.out.println("Reports will be implemented in a future commit.");
                     break;
@@ -246,8 +276,7 @@ public class HotelReservationSystem {
         }
 
         String guestId = "G" + nextGuestNumber++;
-        Guest guest = new Guest(guestId, name, phone, email, identification);
-        guests.add(guest);
+        guests.add(new Guest(guestId, name, phone, email, identification));
         saveGuests();
 
         System.out.println("Guest registered successfully.");
@@ -445,10 +474,8 @@ public class HotelReservationSystem {
         }
 
         String roomId = "R" + nextRoomNumber++;
-        Room room = new Room(roomId, roomNumber, roomType, capacity,
-                price, "Available");
-
-        rooms.add(room);
+        rooms.add(new Room(roomId, roomNumber, roomType, capacity,
+                price, "Available"));
         saveRooms();
 
         System.out.println("Room registered successfully.");
@@ -681,12 +708,11 @@ public class HotelReservationSystem {
 
         String reservationId = "RES" + nextReservationNumber++;
 
-        Reservation reservation = new Reservation(
+        reservations.add(new Reservation(
                 reservationId, guestId, roomId, checkIn, checkOut,
                 numberOfGuests, "Confirmed"
-        );
+        ));
 
-        reservations.add(reservation);
         saveReservations();
 
         System.out.println("Reservation registered successfully.");
@@ -732,7 +758,6 @@ public class HotelReservationSystem {
             return;
         }
 
-        System.out.println("\nCurrent reservation details:");
         displayReservation(reservation);
 
         if (reservation.getStatus().equalsIgnoreCase("Cancelled")) {
@@ -740,7 +765,11 @@ public class HotelReservationSystem {
             return;
         }
 
-        System.out.println("\nEnter the new reservation details.");
+        // Do not change the reservation cost after payments have been recorded.
+        if (hasPaymentsForReservation(id)) {
+            System.out.println("This reservation has payment records and cannot be updated.");
+            return;
+        }
 
         System.out.print("Enter new Guest ID: ");
         String guestId = scanner.nextLine().trim();
@@ -755,13 +784,8 @@ public class HotelReservationSystem {
 
         Room room = findRoomById(roomId);
 
-        if (room == null) {
-            System.out.println("Room not found. Reservation was not updated.");
-            return;
-        }
-
-        if (!room.getStatus().equalsIgnoreCase("Available")) {
-            System.out.println("Selected room is not available. Reservation was not updated.");
+        if (room == null || !room.getStatus().equalsIgnoreCase("Available")) {
+            System.out.println("Room not found or is not available.");
             return;
         }
 
@@ -769,7 +793,7 @@ public class HotelReservationSystem {
         LocalDate checkIn = readDate();
 
         if (checkIn == null || checkIn.isBefore(LocalDate.now())) {
-            System.out.println("Invalid check-in date. Reservation was not updated.");
+            System.out.println("Invalid check-in date.");
             return;
         }
 
@@ -777,7 +801,7 @@ public class HotelReservationSystem {
         LocalDate checkOut = readDate();
 
         if (checkOut == null || !checkOut.isAfter(checkIn)) {
-            System.out.println("Invalid check-out date. Reservation was not updated.");
+            System.out.println("Invalid check-out date.");
             return;
         }
 
@@ -785,14 +809,12 @@ public class HotelReservationSystem {
         int numberOfGuests = readInt();
 
         if (numberOfGuests <= 0 || numberOfGuests > room.getCapacity()) {
-            System.out.println("Number of guests exceeds room capacity or is invalid.");
-            System.out.println("Reservation was not updated.");
+            System.out.println("Invalid number of guests.");
             return;
         }
 
         if (!isRoomAvailableForUpdate(roomId, checkIn, checkOut, reservation)) {
             System.out.println("Room is already reserved for the selected dates.");
-            System.out.println("Reservation was not updated.");
             return;
         }
 
@@ -803,12 +825,8 @@ public class HotelReservationSystem {
         reservation.setNumberOfGuests(numberOfGuests);
 
         saveReservations();
-
-        System.out.println("\nReservation updated successfully.");
-        displayReservation(reservation);
+        System.out.println("Reservation updated successfully.");
     }
-
-    // ==================== DELETE RESERVATION ====================
 
     private static void deleteReservation() {
         System.out.println("\n========== DELETE RESERVATION ==========");
@@ -822,7 +840,11 @@ public class HotelReservationSystem {
             return;
         }
 
-        System.out.println("\nReservation details:");
+        if (hasPaymentsForReservation(id)) {
+            System.out.println("Cannot delete this reservation because it has payment records.");
+            return;
+        }
+
         displayReservation(reservation);
 
         System.out.print("Are you sure you want to permanently delete this reservation? (yes/no): ");
@@ -837,8 +859,6 @@ public class HotelReservationSystem {
         }
     }
 
-    // ==================== CANCEL RESERVATION ====================
-
     private static void cancelReservation() {
         System.out.println("\n========== CANCEL RESERVATION ==========");
         System.out.print("Enter Reservation ID: ");
@@ -851,11 +871,16 @@ public class HotelReservationSystem {
             return;
         }
 
-        System.out.println("\nReservation details:");
         displayReservation(reservation);
 
         if (reservation.getStatus().equalsIgnoreCase("Cancelled")) {
             System.out.println("This reservation has already been cancelled.");
+            return;
+        }
+
+        if (hasPaymentsForReservation(id)) {
+            System.out.println("This reservation has payment records.");
+            System.out.println("Resolve the recorded payments before cancelling it.");
             return;
         }
 
@@ -865,16 +890,11 @@ public class HotelReservationSystem {
         if (confirmation.equalsIgnoreCase("yes")) {
             reservation.setStatus("Cancelled");
             saveReservations();
-
             System.out.println("Reservation cancelled successfully.");
-            System.out.println("The reservation record has been retained.");
-            displayReservation(reservation);
         } else {
             System.out.println("Reservation cancellation aborted.");
         }
     }
-
-    // ==================== RESERVATION HISTORY ====================
 
     private static void viewReservationHistory() {
         System.out.println("\n========== RESERVATION HISTORY ==========");
@@ -898,13 +918,11 @@ public class HotelReservationSystem {
         System.out.println("Total Reservation Records: " + reservations.size());
         System.out.println("Confirmed Reservations: " + confirmedCount);
         System.out.println("Cancelled Reservations: " + cancelledCount);
-        System.out.println("\n========== COMPLETE RESERVATION RECORDS ==========");
 
         for (Reservation reservation : reservations) {
             displayReservation(reservation);
         }
 
-        System.out.println("========== END OF RESERVATION HISTORY ==========");
         System.out.println("History is displayed in read-only mode.");
     }
 
@@ -969,7 +987,6 @@ public class HotelReservationSystem {
     }
 
     private static void filterReservationsByGuest() {
-        System.out.println("\n========== FILTER BY GUEST ==========");
         System.out.print("Enter Guest ID: ");
         String guestId = scanner.nextLine().trim();
 
@@ -985,7 +1002,6 @@ public class HotelReservationSystem {
     }
 
     private static void filterReservationsByRoom() {
-        System.out.println("\n========== FILTER BY ROOM ==========");
         System.out.print("Enter Room ID: ");
         String roomId = scanner.nextLine().trim();
 
@@ -1001,8 +1017,6 @@ public class HotelReservationSystem {
     }
 
     private static void sortReservationsByCheckIn(boolean ascending) {
-        System.out.println("\n========== SORT RESERVATIONS BY CHECK-IN DATE ==========");
-
         if (reservations.isEmpty()) {
             System.out.println("No reservation records found.");
             return;
@@ -1026,7 +1040,7 @@ public class HotelReservationSystem {
     private static void displayFilteredReservations(
             ArrayList<Reservation> results, String description) {
 
-        System.out.println("\n========== FILTERED RESERVATIONS ==========");
+        System.out.println("\n========== RESERVATION RESULTS ==========");
         System.out.println("Filter: " + description);
         System.out.println("Matching Records: " + results.size());
 
@@ -1038,8 +1052,283 @@ public class HotelReservationSystem {
         for (Reservation reservation : results) {
             displayReservation(reservation);
         }
+    }
 
-        System.out.println("========== END OF RESULTS ==========");
+    // ==================== PAYMENT MANAGEMENT ====================
+
+    private static void paymentMenu() {
+        int choice;
+
+        do {
+            System.out.println("\n========== PAYMENT MANAGEMENT ==========");
+            System.out.println("1. Register Payment");
+            System.out.println("2. View All Payments");
+            System.out.println("3. Search Payment by Payment ID");
+            System.out.println("4. Search Payments by Reservation ID");
+            System.out.println("5. View Reservation Payment Status");
+            System.out.println("6. Return to Main Menu");
+            System.out.print("Enter choice: ");
+
+            choice = readInt();
+
+            switch (choice) {
+                case 1: registerPayment(); break;
+                case 2: viewAllPayments(); break;
+                case 3: searchPaymentById(); break;
+                case 4: searchPaymentsByReservation(); break;
+                case 5: viewReservationPaymentStatus(); break;
+                case 6: break;
+                default: System.out.println("Invalid choice. Try again.");
+            }
+        } while (choice != 6);
+    }
+
+    private static void registerPayment() {
+        System.out.println("\n========== REGISTER PAYMENT ==========");
+
+        System.out.print("Enter Reservation ID: ");
+        String reservationId = scanner.nextLine().trim();
+
+        Reservation reservation = findReservationById(reservationId);
+
+        if (reservation == null) {
+            System.out.println("Reservation not found.");
+            return;
+        }
+
+        if (reservation.getStatus().equalsIgnoreCase("Cancelled")) {
+            System.out.println("Payments cannot be registered for cancelled reservations.");
+            return;
+        }
+
+        Room room = findRoomById(reservation.getRoomId());
+
+        if (room == null) {
+            System.out.println("The room linked to this reservation could not be found.");
+            return;
+        }
+
+        long nights = ChronoUnit.DAYS.between(
+                reservation.getCheckInDate(), reservation.getCheckOutDate());
+
+        double totalCost = room.getPricePerNight() * nights;
+        double amountPaid = getTotalPaid(reservationId);
+        double balance = totalCost - amountPaid;
+
+        System.out.println("\n========== RESERVATION PAYMENT SUMMARY ==========");
+        System.out.println("Reservation ID: " + reservation.getReservationId());
+        System.out.println("Room Number: " + room.getRoomNumber());
+        System.out.println("Room Price Per Night: KSh " + room.getPricePerNight());
+        System.out.println("Number of Nights: " + nights);
+        System.out.printf("Total Reservation Cost: KSh %.2f%n", totalCost);
+        System.out.printf("Amount Already Paid: KSh %.2f%n", amountPaid);
+        System.out.printf("Outstanding Balance: KSh %.2f%n", balance);
+
+        if (balance <= 0.001) {
+            System.out.println("This reservation has already been fully paid.");
+            return;
+        }
+
+        System.out.print("\nEnter payment amount (KSh): ");
+        double amount = readDouble();
+
+        if (!Double.isFinite(amount) || amount <= 0) {
+            System.out.println("Payment amount must be greater than zero.");
+            return;
+        }
+
+        if (amount > balance + 0.001) {
+            System.out.printf("Payment exceeds the outstanding balance of KSh %.2f%n", balance);
+            return;
+        }
+
+        System.out.println("\nSelect payment method:");
+        System.out.println("1. Cash");
+        System.out.println("2. M-Pesa");
+        System.out.println("3. Bank Transfer");
+        System.out.println("4. Card");
+        System.out.print("Enter choice: ");
+
+        int methodChoice = readInt();
+        String method;
+
+        switch (methodChoice) {
+            case 1: method = "Cash"; break;
+            case 2: method = "M-Pesa"; break;
+            case 3: method = "Bank Transfer"; break;
+            case 4: method = "Card"; break;
+            default:
+                System.out.println("Invalid payment method. Payment was not recorded.");
+                return;
+        }
+
+        String paymentId = "PAY" + nextPaymentNumber++;
+
+        Payment payment = new Payment(
+                paymentId, reservationId, LocalDate.now(), amount, method);
+
+        payments.add(payment);
+        savePayments();
+
+        System.out.println("\nPayment recorded successfully.");
+        System.out.println("Payment ID: " + paymentId);
+
+        displayReservationPaymentStatus(reservation);
+    }
+
+    private static void viewAllPayments() {
+        System.out.println("\n========== ALL PAYMENT RECORDS ==========");
+
+        if (payments.isEmpty()) {
+            System.out.println("No payment records found.");
+            return;
+        }
+
+        for (Payment payment : payments) {
+            displayPayment(payment);
+        }
+
+        System.out.println("Total Payment Records: " + payments.size());
+    }
+
+    private static void searchPaymentById() {
+        System.out.println("\n========== SEARCH PAYMENT ==========");
+        System.out.print("Enter Payment ID: ");
+        String id = scanner.nextLine().trim();
+
+        Payment payment = findPaymentById(id);
+
+        if (payment == null) {
+            System.out.println("Payment not found.");
+        } else {
+            displayPayment(payment);
+        }
+    }
+
+    private static void searchPaymentsByReservation() {
+        System.out.println("\n========== SEARCH PAYMENTS BY RESERVATION ==========");
+        System.out.print("Enter Reservation ID: ");
+        String reservationId = scanner.nextLine().trim();
+
+        ArrayList<Payment> results = new ArrayList<>();
+
+        for (Payment payment : payments) {
+            if (payment.getReservationId().equalsIgnoreCase(reservationId)) {
+                results.add(payment);
+            }
+        }
+
+        if (results.isEmpty()) {
+            System.out.println("No payment records found for that reservation.");
+            return;
+        }
+
+        for (Payment payment : results) {
+            displayPayment(payment);
+        }
+
+        System.out.printf("Total Paid: KSh %.2f%n", getTotalPaid(reservationId));
+    }
+
+    private static void viewReservationPaymentStatus() {
+        System.out.println("\n========== RESERVATION PAYMENT STATUS ==========");
+        System.out.print("Enter Reservation ID: ");
+        String reservationId = scanner.nextLine().trim();
+
+        Reservation reservation = findReservationById(reservationId);
+
+        if (reservation == null) {
+            System.out.println("Reservation not found.");
+            return;
+        }
+
+        displayReservationPaymentStatus(reservation);
+    }
+
+    private static void displayReservationPaymentStatus(Reservation reservation) {
+        Room room = findRoomById(reservation.getRoomId());
+
+        if (room == null) {
+            System.out.println("Room information is unavailable.");
+            return;
+        }
+
+        long nights = ChronoUnit.DAYS.between(
+                reservation.getCheckInDate(), reservation.getCheckOutDate());
+
+        double totalCost = room.getPricePerNight() * nights;
+        double amountPaid = getTotalPaid(reservation.getReservationId());
+        double balance = Math.max(0, totalCost - amountPaid);
+
+        String status;
+
+        if (amountPaid <= 0.001) {
+            status = "Unpaid";
+        } else if (amountPaid + 0.001 >= totalCost) {
+            status = "Paid";
+        } else {
+            status = "Partially Paid";
+        }
+
+        System.out.println("\n========== PAYMENT STATUS ==========");
+        System.out.println("Reservation ID: " + reservation.getReservationId());
+        System.out.println("Guest ID: " + reservation.getGuestId());
+        System.out.println("Room ID: " + reservation.getRoomId());
+        System.out.println("Number of Nights: " + nights);
+        System.out.printf("Total Cost: KSh %.2f%n", totalCost);
+        System.out.printf("Amount Paid: KSh %.2f%n", amountPaid);
+        System.out.printf("Outstanding Balance: KSh %.2f%n", balance);
+        System.out.println("Payment Status: " + status);
+        System.out.println("--------------------------------------");
+    }
+
+    private static void displayPayment(Payment payment) {
+        Reservation reservation = findReservationById(payment.getReservationId());
+
+        System.out.println("--------------------------------------");
+        System.out.println("Payment ID: " + payment.getPaymentId());
+        System.out.println("Reservation ID: " + payment.getReservationId());
+
+        if (reservation != null) {
+            Guest guest = findGuestById(reservation.getGuestId());
+            System.out.println("Guest Name: "
+                    + (guest == null ? "Unknown" : guest.getFullName()));
+        }
+
+        System.out.println("Payment Date: " + payment.getPaymentDate());
+        System.out.printf("Amount: KSh %.2f%n", payment.getAmount());
+        System.out.println("Payment Method: " + payment.getPaymentMethod());
+        System.out.println("--------------------------------------");
+    }
+
+    private static Payment findPaymentById(String id) {
+        for (Payment payment : payments) {
+            if (payment.getPaymentId().equalsIgnoreCase(id)) {
+                return payment;
+            }
+        }
+        return null;
+    }
+
+    private static double getTotalPaid(String reservationId) {
+        double total = 0;
+
+        for (Payment payment : payments) {
+            if (payment.getReservationId().equalsIgnoreCase(reservationId)) {
+                total += payment.getAmount();
+            }
+        }
+
+        return total;
+    }
+
+    private static boolean hasPaymentsForReservation(String reservationId) {
+        for (Payment payment : payments) {
+            if (payment.getReservationId().equalsIgnoreCase(reservationId)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // ==================== RESERVATION HELPERS ====================
@@ -1156,6 +1445,10 @@ public class HotelReservationSystem {
         saveData(RESERVATION_FILE, reservations);
     }
 
+    private static void savePayments() {
+        saveData(PAYMENT_FILE, payments);
+    }
+
     private static void saveData(String fileName, Object data) {
         try (ObjectOutputStream output = new ObjectOutputStream(
                 new FileOutputStream(fileName))) {
@@ -1204,6 +1497,19 @@ public class HotelReservationSystem {
         }
     }
 
+    @SuppressWarnings("unchecked")
+    private static void loadPayments() {
+        File file = new File(PAYMENT_FILE);
+        if (!file.exists()) return;
+
+        try (ObjectInputStream input = new ObjectInputStream(
+                new FileInputStream(file))) {
+            payments = (ArrayList<Payment>) input.readObject();
+        } catch (IOException | ClassNotFoundException e) {
+            System.out.println("Error loading payments: " + e.getMessage());
+        }
+    }
+
     // ==================== ID GENERATION ====================
 
     private static void updateNextGuestNumber() {
@@ -1232,6 +1538,16 @@ public class HotelReservationSystem {
                 String id = reservation.getReservationId();
                 int number = Integer.parseInt(id.substring(3));
                 nextReservationNumber = Math.max(nextReservationNumber, number + 1);
+            } catch (NumberFormatException | StringIndexOutOfBoundsException ignored) {
+            }
+        }
+    }
+
+    private static void updateNextPaymentNumber() {
+        for (Payment payment : payments) {
+            try {
+                int number = Integer.parseInt(payment.getPaymentId().substring(3));
+                nextPaymentNumber = Math.max(nextPaymentNumber, number + 1);
             } catch (NumberFormatException | StringIndexOutOfBoundsException ignored) {
             }
         }
