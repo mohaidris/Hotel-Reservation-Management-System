@@ -652,7 +652,8 @@ public class HotelReservationSystem {
             System.out.println("2. View All Reservations");
             System.out.println("3. Search Reservation");
             System.out.println("4. Update Reservation");
-            System.out.println("5. Return to Main Menu");
+            System.out.println("5. Delete Reservation");
+            System.out.println("6. Return to Main Menu");
             System.out.print("Enter choice: ");
 
             choice = readInt();
@@ -671,12 +672,15 @@ public class HotelReservationSystem {
                     updateReservation();
                     break;
                 case 5:
+                    deleteReservation();
+                    break;
+                case 6:
                     break;
                 default:
                     System.out.println("Invalid choice. Try again.");
             }
 
-        } while (choice != 5);
+        } while (choice != 6);
     }
 
     private static void registerReservation() {
@@ -857,7 +861,6 @@ public class HotelReservationSystem {
             return;
         }
 
-        // Apply changes only after all validation succeeds.
         reservation.setGuestId(guestId);
         reservation.setRoomId(roomId);
         reservation.setCheckInDate(checkIn);
@@ -868,6 +871,37 @@ public class HotelReservationSystem {
 
         System.out.println("\nReservation updated successfully.");
         displayReservation(reservation);
+    }
+
+    // ==================== DELETE RESERVATION ====================
+
+    private static void deleteReservation() {
+        System.out.println("\n========== DELETE RESERVATION ==========");
+
+        System.out.print("Enter Reservation ID: ");
+        String id = scanner.nextLine().trim();
+
+        Reservation reservation = findReservationById(id);
+
+        if (reservation == null) {
+            System.out.println("Reservation not found.");
+            return;
+        }
+
+        System.out.println("\nReservation details:");
+        displayReservation(reservation);
+
+        System.out.print("Are you sure you want to permanently delete this reservation? (yes/no): ");
+        String confirmation = scanner.nextLine().trim();
+
+        if (confirmation.equalsIgnoreCase("yes")) {
+            reservations.remove(reservation);
+            saveReservations();
+
+            System.out.println("Reservation deleted successfully.");
+        } else {
+            System.out.println("Reservation deletion cancelled.");
+        }
     }
 
     private static Reservation findReservationById(String id) {
@@ -921,7 +955,6 @@ public class HotelReservationSystem {
                                                     Reservation currentReservation) {
         for (Reservation existing : reservations) {
 
-            // Ignore the reservation currently being updated.
             if (existing.getReservationId().equalsIgnoreCase(
                     currentReservation.getReservationId())) {
                 continue;
