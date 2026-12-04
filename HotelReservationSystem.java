@@ -8,11 +8,7 @@ import java.util.Scanner;
 class Guest implements Serializable {
     private static final long serialVersionUID = 1L;
 
-    private String guestId;
-    private String fullName;
-    private String phoneNumber;
-    private String email;
-    private String identificationNumber;
+    private String guestId, fullName, phoneNumber, email, identificationNumber;
 
     public Guest(String guestId, String fullName, String phoneNumber,
                  String email, String identificationNumber) {
@@ -40,9 +36,7 @@ class Guest implements Serializable {
 class Room implements Serializable {
     private static final long serialVersionUID = 1L;
 
-    private String roomId;
-    private String roomNumber;
-    private String roomType;
+    private String roomId, roomNumber, roomType;
     private int capacity;
     private double pricePerNight;
     private String status;
@@ -76,11 +70,8 @@ class Room implements Serializable {
 class Reservation implements Serializable {
     private static final long serialVersionUID = 1L;
 
-    private String reservationId;
-    private String guestId;
-    private String roomId;
-    private LocalDate checkInDate;
-    private LocalDate checkOutDate;
+    private String reservationId, guestId, roomId;
+    private LocalDate checkInDate, checkOutDate;
     private int numberOfGuests;
     private String status;
 
@@ -115,9 +106,7 @@ class Reservation implements Serializable {
     public void setNumberOfGuests(int numberOfGuests) {
         this.numberOfGuests = numberOfGuests;
     }
-    public void setStatus(String status) {
-        this.status = status;
-    }
+    public void setStatus(String status) { this.status = status; }
 }
 
 public class HotelReservationSystem {
@@ -157,7 +146,6 @@ public class HotelReservationSystem {
 
     private static void createDataDirectory() {
         File directory = new File(DATA_DIRECTORY);
-
         if (!directory.exists()) {
             directory.mkdirs();
         }
@@ -202,7 +190,6 @@ public class HotelReservationSystem {
                 default:
                     System.out.println("Invalid choice. Try again.");
             }
-
         } while (choice != 6);
     }
 
@@ -224,27 +211,14 @@ public class HotelReservationSystem {
             choice = readInt();
 
             switch (choice) {
-                case 1:
-                    registerGuest();
-                    break;
-                case 2:
-                    viewAllGuests();
-                    break;
-                case 3:
-                    searchGuest();
-                    break;
-                case 4:
-                    updateGuest();
-                    break;
-                case 5:
-                    deleteGuest();
-                    break;
-                case 6:
-                    break;
-                default:
-                    System.out.println("Invalid choice. Try again.");
+                case 1: registerGuest(); break;
+                case 2: viewAllGuests(); break;
+                case 3: searchGuest(); break;
+                case 4: updateGuest(); break;
+                case 5: deleteGuest(); break;
+                case 6: break;
+                default: System.out.println("Invalid choice. Try again.");
             }
-
         } while (choice != 6);
     }
 
@@ -277,10 +251,8 @@ public class HotelReservationSystem {
         }
 
         String guestId = "G" + nextGuestNumber++;
-
         Guest guest = new Guest(guestId, name, phone, email, identification);
         guests.add(guest);
-
         saveGuests();
 
         System.out.println("Guest registered successfully.");
@@ -302,7 +274,6 @@ public class HotelReservationSystem {
 
     private static void searchGuest() {
         System.out.println("\n========== SEARCH GUEST ==========");
-
         System.out.print("Enter Guest ID: ");
         String id = scanner.nextLine().trim();
 
@@ -317,7 +288,6 @@ public class HotelReservationSystem {
 
     private static void updateGuest() {
         System.out.println("\n========== UPDATE GUEST ==========");
-
         System.out.print("Enter Guest ID: ");
         String id = scanner.nextLine().trim();
 
@@ -360,7 +330,6 @@ public class HotelReservationSystem {
         guest.setPhoneNumber(phone);
         guest.setEmail(email);
         guest.setIdentificationNumber(identification);
-
         saveGuests();
 
         System.out.println("Guest updated successfully.");
@@ -368,7 +337,6 @@ public class HotelReservationSystem {
 
     private static void deleteGuest() {
         System.out.println("\n========== DELETE GUEST ==========");
-
         System.out.print("Enter Guest ID: ");
         String id = scanner.nextLine().trim();
 
@@ -438,27 +406,14 @@ public class HotelReservationSystem {
             choice = readInt();
 
             switch (choice) {
-                case 1:
-                    registerRoom();
-                    break;
-                case 2:
-                    viewAllRooms();
-                    break;
-                case 3:
-                    searchRoom();
-                    break;
-                case 4:
-                    updateRoom();
-                    break;
-                case 5:
-                    deleteRoom();
-                    break;
-                case 6:
-                    break;
-                default:
-                    System.out.println("Invalid choice. Try again.");
+                case 1: registerRoom(); break;
+                case 2: viewAllRooms(); break;
+                case 3: searchRoom(); break;
+                case 4: updateRoom(); break;
+                case 5: deleteRoom(); break;
+                case 6: break;
+                default: System.out.println("Invalid choice. Try again.");
             }
-
         } while (choice != 6);
     }
 
@@ -495,7 +450,6 @@ public class HotelReservationSystem {
         }
 
         String roomId = "R" + nextRoomNumber++;
-
         Room room = new Room(roomId, roomNumber, roomType, capacity,
                 price, "Available");
 
@@ -521,7 +475,6 @@ public class HotelReservationSystem {
 
     private static void searchRoom() {
         System.out.println("\n========== SEARCH ROOM ==========");
-
         System.out.print("Enter Room ID: ");
         String id = scanner.nextLine().trim();
 
@@ -536,7 +489,6 @@ public class HotelReservationSystem {
 
     private static void updateRoom() {
         System.out.println("\n========== UPDATE ROOM ==========");
-
         System.out.print("Enter Room ID: ");
         String id = scanner.nextLine().trim();
 
@@ -583,7 +535,6 @@ public class HotelReservationSystem {
         room.setCapacity(capacity);
         room.setPricePerNight(price);
         room.setStatus(status);
-
         saveRooms();
 
         System.out.println("Room updated successfully.");
@@ -591,7 +542,6 @@ public class HotelReservationSystem {
 
     private static void deleteRoom() {
         System.out.println("\n========== DELETE ROOM ==========");
-
         System.out.print("Enter Room ID: ");
         String id = scanner.nextLine().trim();
 
@@ -657,37 +607,24 @@ public class HotelReservationSystem {
             System.out.println("4. Update Reservation");
             System.out.println("5. Delete Reservation");
             System.out.println("6. Cancel Reservation");
-            System.out.println("7. Return to Main Menu");
+            System.out.println("7. View Reservation History");
+            System.out.println("8. Return to Main Menu");
             System.out.print("Enter choice: ");
 
             choice = readInt();
 
             switch (choice) {
-                case 1:
-                    registerReservation();
-                    break;
-                case 2:
-                    viewAllReservations();
-                    break;
-                case 3:
-                    searchReservation();
-                    break;
-                case 4:
-                    updateReservation();
-                    break;
-                case 5:
-                    deleteReservation();
-                    break;
-                case 6:
-                    cancelReservation();
-                    break;
-                case 7:
-                    break;
-                default:
-                    System.out.println("Invalid choice. Try again.");
+                case 1: registerReservation(); break;
+                case 2: viewAllReservations(); break;
+                case 3: searchReservation(); break;
+                case 4: updateReservation(); break;
+                case 5: deleteReservation(); break;
+                case 6: cancelReservation(); break;
+                case 7: viewReservationHistory(); break;
+                case 8: break;
+                default: System.out.println("Invalid choice. Try again.");
             }
-
-        } while (choice != 7);
+        } while (choice != 8);
     }
 
     private static void registerReservation() {
@@ -776,7 +713,6 @@ public class HotelReservationSystem {
 
     private static void searchReservation() {
         System.out.println("\n========== SEARCH RESERVATION ==========");
-
         System.out.print("Enter Reservation ID: ");
         String id = scanner.nextLine().trim();
 
@@ -791,7 +727,6 @@ public class HotelReservationSystem {
 
     private static void updateReservation() {
         System.out.println("\n========== UPDATE RESERVATION ==========");
-
         System.out.print("Enter Reservation ID: ");
         String id = scanner.nextLine().trim();
 
@@ -884,7 +819,6 @@ public class HotelReservationSystem {
 
     private static void deleteReservation() {
         System.out.println("\n========== DELETE RESERVATION ==========");
-
         System.out.print("Enter Reservation ID: ");
         String id = scanner.nextLine().trim();
 
@@ -904,7 +838,6 @@ public class HotelReservationSystem {
         if (confirmation.equalsIgnoreCase("yes")) {
             reservations.remove(reservation);
             saveReservations();
-
             System.out.println("Reservation deleted successfully.");
         } else {
             System.out.println("Reservation deletion cancelled.");
@@ -915,7 +848,6 @@ public class HotelReservationSystem {
 
     private static void cancelReservation() {
         System.out.println("\n========== CANCEL RESERVATION ==========");
-
         System.out.print("Enter Reservation ID: ");
         String id = scanner.nextLine().trim();
 
@@ -947,6 +879,40 @@ public class HotelReservationSystem {
         } else {
             System.out.println("Reservation cancellation aborted.");
         }
+    }
+
+    // ==================== RESERVATION HISTORY ====================
+
+    private static void viewReservationHistory() {
+        System.out.println("\n========== RESERVATION HISTORY ==========");
+
+        if (reservations.isEmpty()) {
+            System.out.println("No reservation history found.");
+            return;
+        }
+
+        int confirmedCount = 0;
+        int cancelledCount = 0;
+
+        for (Reservation reservation : reservations) {
+            if (reservation.getStatus().equalsIgnoreCase("Confirmed")) {
+                confirmedCount++;
+            } else if (reservation.getStatus().equalsIgnoreCase("Cancelled")) {
+                cancelledCount++;
+            }
+        }
+
+        System.out.println("Total Reservation Records: " + reservations.size());
+        System.out.println("Confirmed Reservations: " + confirmedCount);
+        System.out.println("Cancelled Reservations: " + cancelledCount);
+        System.out.println("\n========== COMPLETE RESERVATION RECORDS ==========");
+
+        for (Reservation reservation : reservations) {
+            displayReservation(reservation);
+        }
+
+        System.out.println("========== END OF RESERVATION HISTORY ==========");
+        System.out.println("History is displayed in read-only mode.");
     }
 
     private static Reservation findReservationById(String id) {
@@ -990,7 +956,6 @@ public class HotelReservationSystem {
                 }
             }
         }
-
         return true;
     }
 
@@ -999,7 +964,6 @@ public class HotelReservationSystem {
                                                     LocalDate checkOut,
                                                     Reservation currentReservation) {
         for (Reservation existing : reservations) {
-
             if (existing.getReservationId().equalsIgnoreCase(
                     currentReservation.getReservationId())) {
                 continue;
@@ -1016,7 +980,6 @@ public class HotelReservationSystem {
                 }
             }
         }
-
         return true;
     }
 
@@ -1067,9 +1030,7 @@ public class HotelReservationSystem {
     private static void saveData(String fileName, Object data) {
         try (ObjectOutputStream output = new ObjectOutputStream(
                 new FileOutputStream(fileName))) {
-
             output.writeObject(data);
-
         } catch (IOException e) {
             System.out.println("Error saving data to " + fileName + ": " + e.getMessage());
         }
@@ -1078,16 +1039,11 @@ public class HotelReservationSystem {
     @SuppressWarnings("unchecked")
     private static void loadGuests() {
         File file = new File(GUEST_FILE);
-
-        if (!file.exists()) {
-            return;
-        }
+        if (!file.exists()) return;
 
         try (ObjectInputStream input = new ObjectInputStream(
                 new FileInputStream(file))) {
-
             guests = (ArrayList<Guest>) input.readObject();
-
         } catch (IOException | ClassNotFoundException e) {
             System.out.println("Error loading guests: " + e.getMessage());
         }
@@ -1096,16 +1052,11 @@ public class HotelReservationSystem {
     @SuppressWarnings("unchecked")
     private static void loadRooms() {
         File file = new File(ROOM_FILE);
-
-        if (!file.exists()) {
-            return;
-        }
+        if (!file.exists()) return;
 
         try (ObjectInputStream input = new ObjectInputStream(
                 new FileInputStream(file))) {
-
             rooms = (ArrayList<Room>) input.readObject();
-
         } catch (IOException | ClassNotFoundException e) {
             System.out.println("Error loading rooms: " + e.getMessage());
         }
@@ -1114,16 +1065,11 @@ public class HotelReservationSystem {
     @SuppressWarnings("unchecked")
     private static void loadReservations() {
         File file = new File(RESERVATION_FILE);
-
-        if (!file.exists()) {
-            return;
-        }
+        if (!file.exists()) return;
 
         try (ObjectInputStream input = new ObjectInputStream(
                 new FileInputStream(file))) {
-
             reservations = (ArrayList<Reservation>) input.readObject();
-
         } catch (IOException | ClassNotFoundException e) {
             System.out.println("Error loading reservations: " + e.getMessage());
         }
