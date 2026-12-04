@@ -135,6 +135,18 @@ class Payment implements Serializable {
     public LocalDate getPaymentDate() { return paymentDate; }
     public double getAmount() { return amount; }
     public String getPaymentMethod() { return paymentMethod; }
+
+    public void setPaymentDate(LocalDate paymentDate) {
+        this.paymentDate = paymentDate;
+    }
+
+    public void setAmount(double amount) {
+        this.amount = amount;
+    }
+
+    public void setPaymentMethod(String paymentMethod) {
+        this.paymentMethod = paymentMethod;
+    }
 }
 
 public class HotelReservationSystem {
@@ -468,7 +480,7 @@ public class HotelReservationSystem {
         System.out.print("Enter price per night (KSh): ");
         double price = readDouble();
 
-        if (roomType.isEmpty() || capacity <= 0 || price <= 0) {
+        if (roomType.isEmpty() || capacity <= 0 || !Double.isFinite(price) || price <= 0) {
             System.out.println("Invalid room details.");
             return;
         }
@@ -539,7 +551,7 @@ public class HotelReservationSystem {
         String status = scanner.nextLine().trim();
 
         if (roomNumber.isEmpty() || roomType.isEmpty() || capacity <= 0
-                || price <= 0 || status.isEmpty()) {
+                || !Double.isFinite(price) || price <= 0 || status.isEmpty()) {
             System.out.println("Invalid details. Room was not updated.");
             return;
         }
@@ -765,7 +777,6 @@ public class HotelReservationSystem {
             return;
         }
 
-        // Do not change the reservation cost after payments have been recorded.
         if (hasPaymentsForReservation(id)) {
             System.out.println("This reservation has payment records and cannot be updated.");
             return;
@@ -1066,7 +1077,13 @@ public class HotelReservationSystem {
             System.out.println("3. Search Payment by Payment ID");
             System.out.println("4. Search Payments by Reservation ID");
             System.out.println("5. View Reservation Payment Status");
-            System.out.println("6. Return to Main Menu");
+            System.out.println("6. Update Payment");
+            System.out.println("7. Delete Payment");
+            System.out.println("8. View Reservation Payment History");
+            System.out.println("9. Filter Payments by Method");
+            System.out.println("10. Sort Payments by Date");
+            System.out.println("11. View Revenue and Outstanding Balances");
+            System.out.println("12. Return to Main Menu");
             System.out.print("Enter choice: ");
 
             choice = readInt();
@@ -1077,10 +1094,16 @@ public class HotelReservationSystem {
                 case 3: searchPaymentById(); break;
                 case 4: searchPaymentsByReservation(); break;
                 case 5: viewReservationPaymentStatus(); break;
-                case 6: break;
+                case 6: updatePayment(); break;
+                case 7: deletePayment(); break;
+                case 8: viewReservationPaymentHistory(); break;
+                case 9: filterPaymentsByMethod(); break;
+                case 10: sortPaymentsByDate(); break;
+                case 11: viewRevenueAndOutstandingBalances(); break;
+                case 12: break;
                 default: System.out.println("Invalid choice. Try again.");
             }
-        } while (choice != 6);
+        } while (choice != 12);
     }
 
     private static void registerPayment() {
@@ -1108,10 +1131,7 @@ public class HotelReservationSystem {
             return;
         }
 
-        long nights = ChronoUnit.DAYS.between(
-                reservation.getCheckInDate(), reservation.getCheckOutDate());
-
-        double totalCost = room.getPricePerNight() * nights;
+        double totalCost = calculateReservationCost(reservation);
         double amountPaid = getTotalPaid(reservationId);
         double balance = totalCost - amountPaid;
 
@@ -1119,7 +1139,8 @@ public class HotelReservationSystem {
         System.out.println("Reservation ID: " + reservation.getReservationId());
         System.out.println("Room Number: " + room.getRoomNumber());
         System.out.println("Room Price Per Night: KSh " + room.getPricePerNight());
-        System.out.println("Number of Nights: " + nights);
+        System.out.println("Number of Nights: " +
+                ChronoUnit.DAYS.between(reservation.getCheckInDate(), reservation.getCheckOutDate()));
         System.out.printf("Total Reservation Cost: KSh %.2f%n", totalCost);
         System.out.printf("Amount Already Paid: KSh %.2f%n", amountPaid);
         System.out.printf("Outstanding Balance: KSh %.2f%n", balance);
@@ -1142,6 +1163,26 @@ public class HotelReservationSystem {
             return;
         }
 
+        String method = selectPaymentMethod();
+
+        if (method == null) {
+            System.out.println("Invalid payment method. Payment was not recorded.");
+            return;
+        }
+
+        String paymentId = "PAY" + nextPaymentNumber++;
+
+        payments.add(new Payment(
+                paymentId, reservationId, LocalDate.now(), amount, method));
+
+        savePayments();
+
+        System.out.println("Payment recorded successfully.");
+        System.out.println("Payment ID: " + paymentId);
+        displayReservationPaymentStatus(reservation);
+    }
+
+    private static String selectPaymentMethod() {
         System.out.println("\nSelect payment method:");
         System.out.println("1. Cash");
         System.out.println("2. M-Pesa");
@@ -1149,31 +1190,15 @@ public class HotelReservationSystem {
         System.out.println("4. Card");
         System.out.print("Enter choice: ");
 
-        int methodChoice = readInt();
-        String method;
+        int choice = readInt();
 
-        switch (methodChoice) {
-            case 1: method = "Cash"; break;
-            case 2: method = "M-Pesa"; break;
-            case 3: method = "Bank Transfer"; break;
-            case 4: method = "Card"; break;
-            default:
-                System.out.println("Invalid payment method. Payment was not recorded.");
-                return;
+        switch (choice) {
+            case 1: return "Cash";
+            case 2: return "M-Pesa";
+            case 3: return "Bank Transfer";
+            case 4: return "Card";
+            default: return null;
         }
-
-        String paymentId = "PAY" + nextPaymentNumber++;
-
-        Payment payment = new Payment(
-                paymentId, reservationId, LocalDate.now(), amount, method);
-
-        payments.add(payment);
-        savePayments();
-
-        System.out.println("\nPayment recorded successfully.");
-        System.out.println("Payment ID: " + paymentId);
-
-        displayReservationPaymentStatus(reservation);
     }
 
     private static void viewAllPayments() {
@@ -1245,18 +1270,283 @@ public class HotelReservationSystem {
         displayReservationPaymentStatus(reservation);
     }
 
-    private static void displayReservationPaymentStatus(Reservation reservation) {
+    private static void updatePayment() {
+        System.out.println("\n========== UPDATE PAYMENT ==========");
+        System.out.print("Enter Payment ID: ");
+        String id = scanner.nextLine().trim();
+
+        Payment payment = findPaymentById(id);
+
+        if (payment == null) {
+            System.out.println("Payment not found.");
+            return;
+        }
+
+        displayPayment(payment);
+
+        Reservation reservation = findReservationById(payment.getReservationId());
+
+        if (reservation == null) {
+            System.out.println("The linked reservation could not be found.");
+            return;
+        }
+
+        if (reservation.getStatus().equalsIgnoreCase("Cancelled")) {
+            System.out.println("Payments linked to cancelled reservations cannot be updated.");
+            return;
+        }
+
+        System.out.println("\nEnter the new payment details.");
+
+        System.out.print("Enter new payment date (YYYY-MM-DD): ");
+        LocalDate newDate = readDate();
+
+        if (newDate == null || newDate.isAfter(LocalDate.now())) {
+            System.out.println("Invalid payment date. It cannot be in the future.");
+            return;
+        }
+
+        System.out.print("Enter new payment amount (KSh): ");
+        double newAmount = readDouble();
+
+        if (!Double.isFinite(newAmount) || newAmount <= 0) {
+            System.out.println("Payment amount must be greater than zero.");
+            return;
+        }
+
+        double totalCost = calculateReservationCost(reservation);
+        double otherPayments = getTotalPaid(reservation.getReservationId())
+                - payment.getAmount();
+
+        double remainingAllowed = totalCost - otherPayments;
+
+        if (newAmount > remainingAllowed + 0.001) {
+            System.out.printf("Amount exceeds the allowed balance of KSh %.2f%n",
+                    remainingAllowed);
+            return;
+        }
+
+        System.out.println("\nSelect the new payment method:");
+        String newMethod = selectPaymentMethod();
+
+        if (newMethod == null) {
+            System.out.println("Invalid payment method. Payment was not updated.");
+            return;
+        }
+
+        payment.setPaymentDate(newDate);
+        payment.setAmount(newAmount);
+        payment.setPaymentMethod(newMethod);
+
+        savePayments();
+
+        System.out.println("Payment updated successfully.");
+        displayPayment(payment);
+        displayReservationPaymentStatus(reservation);
+    }
+
+    private static void deletePayment() {
+        System.out.println("\n========== DELETE PAYMENT ==========");
+        System.out.print("Enter Payment ID: ");
+        String id = scanner.nextLine().trim();
+
+        Payment payment = findPaymentById(id);
+
+        if (payment == null) {
+            System.out.println("Payment not found.");
+            return;
+        }
+
+        displayPayment(payment);
+
+        System.out.print("Are you sure you want to delete this payment? (yes/no): ");
+        String confirmation = scanner.nextLine().trim();
+
+        if (confirmation.equalsIgnoreCase("yes")) {
+            payments.remove(payment);
+            savePayments();
+
+            System.out.println("Payment deleted successfully.");
+
+            Reservation reservation = findReservationById(payment.getReservationId());
+
+            if (reservation != null) {
+                displayReservationPaymentStatus(reservation);
+            }
+        } else {
+            System.out.println("Payment deletion cancelled.");
+        }
+    }
+
+    private static void viewReservationPaymentHistory() {
+        System.out.println("\n========== RESERVATION PAYMENT HISTORY ==========");
+        System.out.print("Enter Reservation ID: ");
+        String reservationId = scanner.nextLine().trim();
+
+        Reservation reservation = findReservationById(reservationId);
+
+        if (reservation == null) {
+            System.out.println("Reservation not found.");
+            return;
+        }
+
+        ArrayList<Payment> history = new ArrayList<>();
+
+        for (Payment payment : payments) {
+            if (payment.getReservationId().equalsIgnoreCase(reservationId)) {
+                history.add(payment);
+            }
+        }
+
+        System.out.println("Reservation ID: " + reservationId);
+        System.out.println("Payment Records: " + history.size());
+
+        if (history.isEmpty()) {
+            System.out.println("No payment history found for this reservation.");
+        } else {
+            history.sort(Comparator.comparing(Payment::getPaymentDate));
+
+            for (Payment payment : history) {
+                displayPayment(payment);
+            }
+        }
+
+        displayReservationPaymentStatus(reservation);
+    }
+
+    private static void filterPaymentsByMethod() {
+        System.out.println("\n========== FILTER PAYMENTS BY METHOD ==========");
+        System.out.println("1. Cash");
+        System.out.println("2. M-Pesa");
+        System.out.println("3. Bank Transfer");
+        System.out.println("4. Card");
+        System.out.print("Select payment method: ");
+
+        int choice = readInt();
+        String method;
+
+        switch (choice) {
+            case 1: method = "Cash"; break;
+            case 2: method = "M-Pesa"; break;
+            case 3: method = "Bank Transfer"; break;
+            case 4: method = "Card"; break;
+            default:
+                System.out.println("Invalid payment method.");
+                return;
+        }
+
+        ArrayList<Payment> results = new ArrayList<>();
+
+        for (Payment payment : payments) {
+            if (payment.getPaymentMethod().equalsIgnoreCase(method)) {
+                results.add(payment);
+            }
+        }
+
+        System.out.println("\nPayment Method: " + method);
+        System.out.println("Matching Records: " + results.size());
+
+        if (results.isEmpty()) {
+            System.out.println("No payments found for this method.");
+            return;
+        }
+
+        for (Payment payment : results) {
+            displayPayment(payment);
+        }
+    }
+
+    private static void sortPaymentsByDate() {
+        System.out.println("\n========== SORT PAYMENTS BY DATE ==========");
+
+        if (payments.isEmpty()) {
+            System.out.println("No payment records found.");
+            return;
+        }
+
+        System.out.println("1. Oldest First");
+        System.out.println("2. Newest First");
+        System.out.print("Select sorting order: ");
+
+        int choice = readInt();
+
+        if (choice != 1 && choice != 2) {
+            System.out.println("Invalid sorting choice.");
+            return;
+        }
+
+        ArrayList<Payment> sortedPayments = new ArrayList<>(payments);
+
+        Comparator<Payment> comparator =
+                Comparator.comparing(Payment::getPaymentDate);
+
+        if (choice == 2) {
+            comparator = comparator.reversed();
+        }
+
+        sortedPayments.sort(comparator);
+
+        System.out.println("\n========== SORTED PAYMENT RECORDS ==========");
+
+        for (Payment payment : sortedPayments) {
+            displayPayment(payment);
+        }
+    }
+
+    private static void viewRevenueAndOutstandingBalances() {
+        System.out.println("\n========== REVENUE AND OUTSTANDING BALANCES ==========");
+
+        double revenue = 0;
+
+        for (Payment payment : payments) {
+            revenue += payment.getAmount();
+        }
+
+        double outstanding = 0;
+        int activeReservations = 0;
+        int fullyPaidReservations = 0;
+
+        for (Reservation reservation : reservations) {
+            if (reservation.getStatus().equalsIgnoreCase("Cancelled")) {
+                continue;
+            }
+
+            double totalCost = calculateReservationCost(reservation);
+            double amountPaid = getTotalPaid(reservation.getReservationId());
+            double balance = Math.max(0, totalCost - amountPaid);
+
+            outstanding += balance;
+            activeReservations++;
+
+            if (balance <= 0.001) {
+                fullyPaidReservations++;
+            }
+        }
+
+        System.out.printf("Total Revenue Collected: KSh %.2f%n", revenue);
+        System.out.printf("Total Outstanding Balance: KSh %.2f%n", outstanding);
+        System.out.println("Active Reservations: " + activeReservations);
+        System.out.println("Fully Paid Reservations: " + fullyPaidReservations);
+        System.out.println("Unpaid or Partially Paid Reservations: "
+                + (activeReservations - fullyPaidReservations));
+        System.out.println("--------------------------------------");
+    }
+
+    private static double calculateReservationCost(Reservation reservation) {
         Room room = findRoomById(reservation.getRoomId());
 
         if (room == null) {
-            System.out.println("Room information is unavailable.");
-            return;
+            return 0;
         }
 
         long nights = ChronoUnit.DAYS.between(
                 reservation.getCheckInDate(), reservation.getCheckOutDate());
 
-        double totalCost = room.getPricePerNight() * nights;
+        return room.getPricePerNight() * nights;
+    }
+
+    private static void displayReservationPaymentStatus(Reservation reservation) {
+        double totalCost = calculateReservationCost(reservation);
         double amountPaid = getTotalPaid(reservation.getReservationId());
         double balance = Math.max(0, totalCost - amountPaid);
 
@@ -1272,9 +1562,6 @@ public class HotelReservationSystem {
 
         System.out.println("\n========== PAYMENT STATUS ==========");
         System.out.println("Reservation ID: " + reservation.getReservationId());
-        System.out.println("Guest ID: " + reservation.getGuestId());
-        System.out.println("Room ID: " + reservation.getRoomId());
-        System.out.println("Number of Nights: " + nights);
         System.out.printf("Total Cost: KSh %.2f%n", totalCost);
         System.out.printf("Amount Paid: KSh %.2f%n", amountPaid);
         System.out.printf("Outstanding Balance: KSh %.2f%n", balance);
