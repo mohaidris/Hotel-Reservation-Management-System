@@ -115,6 +115,9 @@ class Reservation implements Serializable {
     public void setNumberOfGuests(int numberOfGuests) {
         this.numberOfGuests = numberOfGuests;
     }
+    public void setStatus(String status) {
+        this.status = status;
+    }
 }
 
 public class HotelReservationSystem {
@@ -653,7 +656,8 @@ public class HotelReservationSystem {
             System.out.println("3. Search Reservation");
             System.out.println("4. Update Reservation");
             System.out.println("5. Delete Reservation");
-            System.out.println("6. Return to Main Menu");
+            System.out.println("6. Cancel Reservation");
+            System.out.println("7. Return to Main Menu");
             System.out.print("Enter choice: ");
 
             choice = readInt();
@@ -675,12 +679,15 @@ public class HotelReservationSystem {
                     deleteReservation();
                     break;
                 case 6:
+                    cancelReservation();
+                    break;
+                case 7:
                     break;
                 default:
                     System.out.println("Invalid choice. Try again.");
             }
 
-        } while (choice != 6);
+        } while (choice != 7);
     }
 
     private static void registerReservation() {
@@ -901,6 +908,44 @@ public class HotelReservationSystem {
             System.out.println("Reservation deleted successfully.");
         } else {
             System.out.println("Reservation deletion cancelled.");
+        }
+    }
+
+    // ==================== CANCEL RESERVATION ====================
+
+    private static void cancelReservation() {
+        System.out.println("\n========== CANCEL RESERVATION ==========");
+
+        System.out.print("Enter Reservation ID: ");
+        String id = scanner.nextLine().trim();
+
+        Reservation reservation = findReservationById(id);
+
+        if (reservation == null) {
+            System.out.println("Reservation not found.");
+            return;
+        }
+
+        System.out.println("\nReservation details:");
+        displayReservation(reservation);
+
+        if (reservation.getStatus().equalsIgnoreCase("Cancelled")) {
+            System.out.println("This reservation has already been cancelled.");
+            return;
+        }
+
+        System.out.print("Are you sure you want to cancel this reservation? (yes/no): ");
+        String confirmation = scanner.nextLine().trim();
+
+        if (confirmation.equalsIgnoreCase("yes")) {
+            reservation.setStatus("Cancelled");
+            saveReservations();
+
+            System.out.println("Reservation cancelled successfully.");
+            System.out.println("The reservation record has been retained.");
+            displayReservation(reservation);
+        } else {
+            System.out.println("Reservation cancellation aborted.");
         }
     }
 
