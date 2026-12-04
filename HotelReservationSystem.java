@@ -3,6 +3,7 @@ import java.io.*;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Scanner;
 
 class Guest implements Serializable {
@@ -169,15 +170,9 @@ public class HotelReservationSystem {
             choice = readInt();
 
             switch (choice) {
-                case 1:
-                    guestMenu();
-                    break;
-                case 2:
-                    roomMenu();
-                    break;
-                case 3:
-                    reservationMenu();
-                    break;
+                case 1: guestMenu(); break;
+                case 2: roomMenu(); break;
+                case 3: reservationMenu(); break;
                 case 4:
                     System.out.println("Payment Management will be implemented in a future commit.");
                     break;
@@ -608,7 +603,8 @@ public class HotelReservationSystem {
             System.out.println("5. Delete Reservation");
             System.out.println("6. Cancel Reservation");
             System.out.println("7. View Reservation History");
-            System.out.println("8. Return to Main Menu");
+            System.out.println("8. Filter and Sort Reservations");
+            System.out.println("9. Return to Main Menu");
             System.out.print("Enter choice: ");
 
             choice = readInt();
@@ -621,10 +617,11 @@ public class HotelReservationSystem {
                 case 5: deleteReservation(); break;
                 case 6: cancelReservation(); break;
                 case 7: viewReservationHistory(); break;
-                case 8: break;
+                case 8: reservationFilterSortMenu(); break;
+                case 9: break;
                 default: System.out.println("Invalid choice. Try again.");
             }
-        } while (choice != 8);
+        } while (choice != 9);
     }
 
     private static void registerReservation() {
@@ -633,9 +630,7 @@ public class HotelReservationSystem {
         System.out.print("Enter Guest ID: ");
         String guestId = scanner.nextLine().trim();
 
-        Guest guest = findGuestById(guestId);
-
-        if (guest == null) {
+        if (findGuestById(guestId) == null) {
             System.out.println("Guest not found. Register the guest first.");
             return;
         }
@@ -750,9 +745,7 @@ public class HotelReservationSystem {
         System.out.print("Enter new Guest ID: ");
         String guestId = scanner.nextLine().trim();
 
-        Guest guest = findGuestById(guestId);
-
-        if (guest == null) {
+        if (findGuestById(guestId) == null) {
             System.out.println("Guest not found. Reservation was not updated.");
             return;
         }
@@ -914,6 +907,142 @@ public class HotelReservationSystem {
         System.out.println("========== END OF RESERVATION HISTORY ==========");
         System.out.println("History is displayed in read-only mode.");
     }
+
+    // ==================== RESERVATION FILTERING AND SORTING ====================
+
+    private static void reservationFilterSortMenu() {
+        int choice;
+
+        do {
+            System.out.println("\n========== RESERVATION FILTERING AND SORTING ==========");
+            System.out.println("1. Filter by Status");
+            System.out.println("2. Filter by Guest ID");
+            System.out.println("3. Filter by Room ID");
+            System.out.println("4. Sort by Check-in Date (Earliest First)");
+            System.out.println("5. Sort by Check-in Date (Latest First)");
+            System.out.println("6. View All Reservations");
+            System.out.println("7. Return to Reservation Menu");
+            System.out.print("Enter choice: ");
+
+            choice = readInt();
+
+            switch (choice) {
+                case 1: filterReservationsByStatus(); break;
+                case 2: filterReservationsByGuest(); break;
+                case 3: filterReservationsByRoom(); break;
+                case 4: sortReservationsByCheckIn(true); break;
+                case 5: sortReservationsByCheckIn(false); break;
+                case 6: viewAllReservations(); break;
+                case 7: break;
+                default: System.out.println("Invalid choice. Try again.");
+            }
+        } while (choice != 7);
+    }
+
+    private static void filterReservationsByStatus() {
+        System.out.println("\n========== FILTER BY STATUS ==========");
+        System.out.println("1. Confirmed");
+        System.out.println("2. Cancelled");
+        System.out.print("Select status: ");
+
+        int choice = readInt();
+        String status;
+
+        if (choice == 1) {
+            status = "Confirmed";
+        } else if (choice == 2) {
+            status = "Cancelled";
+        } else {
+            System.out.println("Invalid status selection.");
+            return;
+        }
+
+        ArrayList<Reservation> results = new ArrayList<>();
+
+        for (Reservation reservation : reservations) {
+            if (reservation.getStatus().equalsIgnoreCase(status)) {
+                results.add(reservation);
+            }
+        }
+
+        displayFilteredReservations(results, "Status: " + status);
+    }
+
+    private static void filterReservationsByGuest() {
+        System.out.println("\n========== FILTER BY GUEST ==========");
+        System.out.print("Enter Guest ID: ");
+        String guestId = scanner.nextLine().trim();
+
+        ArrayList<Reservation> results = new ArrayList<>();
+
+        for (Reservation reservation : reservations) {
+            if (reservation.getGuestId().equalsIgnoreCase(guestId)) {
+                results.add(reservation);
+            }
+        }
+
+        displayFilteredReservations(results, "Guest ID: " + guestId);
+    }
+
+    private static void filterReservationsByRoom() {
+        System.out.println("\n========== FILTER BY ROOM ==========");
+        System.out.print("Enter Room ID: ");
+        String roomId = scanner.nextLine().trim();
+
+        ArrayList<Reservation> results = new ArrayList<>();
+
+        for (Reservation reservation : reservations) {
+            if (reservation.getRoomId().equalsIgnoreCase(roomId)) {
+                results.add(reservation);
+            }
+        }
+
+        displayFilteredReservations(results, "Room ID: " + roomId);
+    }
+
+    private static void sortReservationsByCheckIn(boolean ascending) {
+        System.out.println("\n========== SORT RESERVATIONS BY CHECK-IN DATE ==========");
+
+        if (reservations.isEmpty()) {
+            System.out.println("No reservation records found.");
+            return;
+        }
+
+        ArrayList<Reservation> sortedReservations = new ArrayList<>(reservations);
+
+        Comparator<Reservation> comparator =
+                Comparator.comparing(Reservation::getCheckInDate);
+
+        if (!ascending) {
+            comparator = comparator.reversed();
+        }
+
+        sortedReservations.sort(comparator);
+
+        String order = ascending ? "Earliest First" : "Latest First";
+        displayFilteredReservations(sortedReservations, "Check-in Date: " + order);
+    }
+
+    private static void displayFilteredReservations(
+            ArrayList<Reservation> results, String description) {
+
+        System.out.println("\n========== FILTERED RESERVATIONS ==========");
+        System.out.println("Filter: " + description);
+        System.out.println("Matching Records: " + results.size());
+
+        if (results.isEmpty()) {
+            System.out.println("No matching reservations found.");
+            return;
+        }
+
+        for (Reservation reservation : results) {
+            displayReservation(reservation);
+        }
+
+        System.out.println("========== END OF RESULTS ==========");
+    }
+
+    // ==================== RESERVATION HELPERS ====================
 
     private static Reservation findReservationById(String id) {
         for (Reservation reservation : reservations) {
