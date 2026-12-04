@@ -116,8 +116,6 @@ class Room implements Serializable {
         return status;
     }
 
-    // Setters for updating room details
-
     public void setRoomNumber(String roomNumber) {
         this.roomNumber = roomNumber;
     }
@@ -535,7 +533,8 @@ public class HotelReservationSystem {
             System.out.println("2. View All Rooms");
             System.out.println("3. Search Room");
             System.out.println("4. Update Room");
-            System.out.println("5. Return to Main Menu");
+            System.out.println("5. Delete Room");
+            System.out.println("6. Return to Main Menu");
 
             choice = readInteger("Enter your choice: ");
 
@@ -553,13 +552,16 @@ public class HotelReservationSystem {
                     updateRoom();
                     break;
                 case 5:
+                    deleteRoom();
+                    break;
+                case 6:
                     System.out.println("Returning to main menu...");
                     break;
                 default:
                     System.out.println("Invalid choice. Please try again.");
             }
 
-        } while (choice != 5);
+        } while (choice != 6);
     }
 
     private static void registerRoom() {
@@ -655,9 +657,6 @@ public class HotelReservationSystem {
         }
     }
 
-    // Checks whether another room already uses the supplied room number.
-    // During an update, the current room is excluded from the check.
-
     private static boolean roomNumberExists(String roomNumber, Room currentRoom) {
 
         for (Room room : rooms) {
@@ -752,8 +751,6 @@ public class HotelReservationSystem {
             System.out.println("Room price must be greater than zero.");
         }
 
-        // Update the existing room without changing its ID or status.
-
         room.setRoomNumber(roomNumber);
         room.setRoomType(roomType);
         room.setCapacity(capacity);
@@ -763,6 +760,50 @@ public class HotelReservationSystem {
 
         System.out.println("\nRoom details updated successfully!");
         room.displayRoom();
+    }
+
+    // ==================== ROOM DELETION ====================
+
+    private static void deleteRoom() {
+
+        System.out.println("\n========== DELETE ROOM ==========");
+
+        if (rooms.isEmpty()) {
+            System.out.println("No rooms have been registered yet.");
+            return;
+        }
+
+        System.out.print("Enter Room ID to delete: ");
+        String roomId = scanner.nextLine().trim();
+
+        Room room = findRoomById(roomId);
+
+        if (room == null) {
+            System.out.println("Room not found. Please check the Room ID.");
+            return;
+        }
+
+        System.out.println("\nRoom details:");
+        room.displayRoom();
+
+        System.out.print("Are you sure you want to delete this room? (Y/N): ");
+        String confirmation = scanner.nextLine().trim();
+
+        if (confirmation.equalsIgnoreCase("Y")) {
+
+            rooms.remove(room);
+            saveRooms();
+
+            System.out.println("\nRoom deleted successfully!");
+
+        } else if (confirmation.equalsIgnoreCase("N")) {
+
+            System.out.println("Room deletion cancelled.");
+
+        } else {
+
+            System.out.println("Invalid confirmation. Room was not deleted.");
+        }
     }
 
     private static void viewAllRooms() {
